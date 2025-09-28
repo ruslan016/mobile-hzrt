@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "817644492434",
+    "project_id": "hzrit-afac4",
+    "storage_bucket": "hzrit-afac4.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:817644492434:android:ed63e67df7ddd20f23384b",
+        "android_client_info": {
+          "package_name": "il.co.hzrt.hv3"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "817644492434-7isr665unc18npcf50s4229abksm8kbu.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "il.co.hzrt.hv3",
+            "certificate_hash": "f956f73af5a8a696a636b6761504857e813877bc"
+          }
+        },
+        {
+          "client_id": "817644492434-cbf3sreugtheqpih923fl60ppmu2kfer.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAmMzr-VyPPFHoiPxV-fPseU1fw2XRqB2g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "817644492434-cbf3sreugtheqpih923fl60ppmu2kfer.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

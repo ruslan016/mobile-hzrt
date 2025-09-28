@@ -1,0 +1,111 @@
+{
+  "expo": {
+    "name": "Hzrit 3",
+    "slug": "hzrt_v2",
+    "version": "4.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "updates": {
+      "fallbackToCacheTimeout": 0,
+      "url": "https://u.expo.dev/7e26e33a-6092-4195-b818-dd402b951497"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "infoPlist": {
+        "UIUserInterfaceLayoutDirection": "RTL",
+        "NSCameraUsageDescription": "We are allowing people to take pictures of their invoices to upload them to our application that what our application is all about",
+        "NSPhotoLibraryUsageDescription": "We are allowing people to pick photos of their invoices from their library for our business that what our mobile application is all about",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "buildNumber": "4.0.0",
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "associatedDomains": [
+        "applinks:hzrt.page.link"
+      ],
+      "bundleIdentifier": "L7Y53H2XL8"
+    },
+    "android": {
+      "versionCode": 42,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "softwareKeyboardLayoutMode": "pan",
+      "package": "il.co.hzrt.hv3",
+      "googleServicesFile": "./google-services.json",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "data": [
+            {
+              "scheme": "https",
+              "host": "hzrt.page.link",
+              "pathPrefix": "/redirect"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ],
+          "autoVerify": true
+        }
+      ],
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-localization",
+      [
+        "expo-updates",
+        {
+          "username": "ruslan016"
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow $(PRODUCT_NAME) to use your location."
+        }
+      ],
+      [
+        "expo-document-picker",
+        {
+          "iCloudContainerEnvironment": "Production"
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 35,
+            "targetSdkVersion": 35,
+            "buildToolsVersion": "35.0.0",
+            "enableProguardInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
+          }
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "7e26e33a-6092-4195-b818-dd402b951497"
+      }
+    },
+    "runtimeVersion": "4.0.0",
+    "owner": "ruslan016"
+  }
+}
