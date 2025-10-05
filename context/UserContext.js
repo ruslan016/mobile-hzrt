@@ -1,11 +1,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import React, { useState, createContext, useContext, useEffect } from "react";
+import React, { useState, createContext, useContext, useEffect, useCallback } from "react";
 import { NativeModules, Platform } from "react-native";
-import API from "../api/API";
-import { useUtilities } from "../api/requests";
+import API, { setToken, setOnUnauthorized } from "../api/API";
+import { sendRequest, setLogoutHandler } from "../api/requests"; // ✅ используем новый requests
 import { useModal } from "./ModalContext";
 import { useNavigation } from "@react-navigation/native";
-
 import * as Location from "expo-location";
 
 const userContext = createContext();
@@ -19,7 +18,7 @@ try {
   if (Platform.OS === "ios") {
     const settings = NativeModules.SettingsManager?.settings;
     deviceLanguage =
-      settings?.AppleLocale || settings?.AppleLanguages?.[0] || "en";
+        settings?.AppleLocale || settings?.AppleLanguages?.[0] || "en";
   } else if (Platform.OS === "android") {
     deviceLanguage = NativeModules.I18nManager?.localeIdentifier || "en";
   }
@@ -31,8 +30,8 @@ function UserContext({ children }) {
   const [user, setUser] = useState();
   const [version, setVersion] = useState();
 
-  const { sendRequest, changeLogout } = useUtilities();
   const { setLoading } = useModal();
+  const navigation = useNavigation();
 
   const getUserLocation = async () => {
     let { status } = await Location.requestForegroundPermissionsAsync();
@@ -40,25 +39,23 @@ function UserContext({ children }) {
       console.log("Permission to access location was denied");
       return null;
     }
-
     let location = await Location.getCurrentPositionAsync({});
     return location;
   };
 
-  const navigation = useNavigation();
-
-  const logoutUser = () => {
-    return new Promise((res, rej) => {
-      setUser();
+  const logoutUser = useCallback(() => {
+    return new Promise((res) => {
+      setUser(undefined);
       AsyncStorage.removeItem("userAuth");
-      res();
+      setToken(null).finally(() => res());
     });
-  };
+  }, []);
 
   const forgotPassword = (email) => {
     return new Promise((res, rej) => {
+      // ✅ REST: нужен явный action
       const data = {
-        request: API.request.forgotPassword,
+        action: "/forgot_password",
         email,
         language: deviceLanguage,
       };
@@ -68,96 +65,99 @@ function UserContext({ children }) {
 
   const changePassword = (user_id, temp_password, password) => {
     return new Promise((res, rej) => {
+      // ✅ REST: явный action
       const data = {
-        request: API.request.changePassword,
+        action: "/change_password",
         user_id,
         temp_password,
         password,
         language: deviceLanguage,
       };
       sendRequest(
-        data,
-        (data) => {
-          res(data);
-        },
-        (err) => rej(err)
+          data,
+          (payload) => res(payload),
+          (err) => rej(err)
       );
     });
   };
 
   const loginUser = (email, password, remember) => {
     return new Promise((res, rej) => {
+      // ✅ REST: логинимся на /login (Symfony)
       const data = {
-        request: API.request.login,
+        action: "/login",
         email,
         password,
       };
 
+      // debug для проблемных символов в email
       console.log("--- DEBUGGING EMAIL DIFFERENCE ---");
       console.log("Raw Email:", email);
       console.log("Visible:", [...email]);
-      console.log(
-        "Char Codes:",
-        [...email].map((c) => c.charCodeAt(0))
-      );
+      console.log("Char Codes:", [...email].map((c) => c.charCodeAt(0)));
 
-      console.log(email, password);
       sendRequest(
-        data,
-        (data) => {
-          const {
-            first_name,
-            last_name,
-            token,
-            user_id,
-            need_change_password,
-            type,
-          } = data;
-          const user = {
-            first_name,
-            last_name,
-            email,
-            token,
-            type,
-          };
-          if (need_change_password) {
-            // setLoading(false);
-            return res(user_id);
-          }
+          data,
+          (payload) => {
+            // ожидаем структуру от бекенда (rc=0, token, first_name, last_name, type, need_change_password, user_id)
+            const {
+              first_name,
+              last_name,
+              token,
+              user_id,
+              need_change_password,
+              type,
+            } = payload || {};
 
-          setUser({
-            ...user,
-          });
+            const u = {
+              first_name,
+              last_name,
+              email,
+              token,
+              type,
+            };
 
-          AsyncStorage.setItem("lastLogin", email);
+            if (token) {
+              setToken(token).catch(() => {});
+            }
 
-          AsyncStorage.setItem(
-            "userAuth",
-            remember ? JSON.stringify(user) : null
-          )
-            .then(res)
-            .catch(rej);
-        },
-        (err) => rej(err)
+            if (need_change_password) {
+              return res(user_id);
+            }
+
+            setUser({ ...u });
+            AsyncStorage.setItem("lastLogin", email);
+
+            const p = remember
+                ? AsyncStorage.setItem("userAuth", JSON.stringify(u))
+                : AsyncStorage.removeItem("userAuth");
+
+            p.then(res).catch(rej);
+          },
+          (err) => rej(err)
       );
     });
   };
 
   const getVersionData = () => {
     try {
+      // ✅ REST: явный action
       const data = {
-        request: API.request.getAppVersion,
+        action: "/get_app_version",
+        platform: Platform.OS,
       };
       sendRequest(
-        data,
-        (data) => {
-          setVersion(data);
-        },
-        (err) => {},
-        undefined,
-        undefined,
-        undefined,
-        true
+          data,
+          (payload) => {
+            setVersion(payload);
+          },
+          (err) => {
+            console.warn("get_app_version failed", err);
+          },
+          undefined,
+          undefined,
+          undefined,
+          true
       );
     } catch (error) {
       console.log(error);
@@ -177,19 +177,21 @@ function UserContext({ children }) {
   };
 
   useEffect(() => {
-    changeLogout(logoutUser);
+    // Привязываем глобальный обработчик 401/invalid-token к UI-логауту
+    setLogoutHandler(logoutUser);
+    setOnUnauthorized(logoutUser); // можно оставить для совместимости
+
     AsyncStorage.getItem("userAuth")
-      .then((user) => {
-        if (user) {
-          const tempUser = JSON.parse(user);
-          setUser({
-            ...tempUser,
-          });
-        }
-      })
-      .catch(console.log);
+        .then((data) => {
+          if (data) {
+            const tempUser = JSON.parse(data);
+            setUser({ ...tempUser });
+          }
+        })
+        .catch(console.log);
+
     getVersionData();
-  }, []);
+  }, [logoutUser]);
 
   useEffect(() => {
     if (!version?.app_version) {
@@ -202,37 +204,25 @@ function UserContext({ children }) {
     if (version?.app_version !== appVersion) {
       return navigation.reset({
         index: 0,
-        routes: [
-          {
-            name: "NewUpdate",
-          },
-        ],
+        routes: [{ name: "NewUpdate" }],
       });
     } else {
       if (user?.token) {
         navigation.reset({
           index: 0,
-          routes: [
-            {
-              name: "HomeScreen",
-            },
-          ],
+          routes: [{ name: "HomeScreen" }],
         });
       } else {
         navigation.reset({
           index: 0,
-          routes: [
-            {
-              name: "LoginScreen",
-            },
-          ],
+          routes: [{ name: "LoginScreen" }],
         });
       }
     }
   }, [user, version, appVersion]);
 
   return (
-    <userContext.Provider value={provided}>{children}</userContext.Provider>
+      <userContext.Provider value={provided}>{children}</userContext.Provider>
   );
 }
 
